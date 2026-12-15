@@ -69,6 +69,7 @@ namespace Test.Shared
                 {
                     NodeCase(settings, suiteId, "EchoRoundTrip", "RunScript returns the input dictionary unchanged", TestEchoRoundTrip),
                     NodeCase(settings, suiteId, "ConsoleOutputCaptured", "RunScript captures stdout emitted by user code", TestConsoleOutputCaptured),
+                    NodeCase(settings, suiteId, "OutputIsExact", "ConsoleOutput and ErrorOutput hold what the script printed and nothing else", TestOutputIsExact),
                     NodeCase(settings, suiteId, "DataTransformation", "RunScript returns data mutated by user code", TestDataTransformation),
                     NodeCase(settings, suiteId, "EmptyObjectInput", "RunScript round-trips an empty JSON object", TestEmptyObjectInput),
                     NodeCase(settings, suiteId, "NestedJsonInput", "RunScript round-trips nested JSON structures", TestNestedJsonInput),
@@ -99,6 +100,25 @@ namespace Test.Shared
         {
             if (!settings.HasNode) return SkipCase(suiteId, caseId, displayName, NoNodeReason);
             return new TestCaseDescriptor(suiteId, caseId, displayName, executeAsync);
+        }
+
+        private static Task TestOutputIsExact(CancellationToken ct)
+        {
+            return JavaScriptSharpTestContext.RunAsync(context =>
+            {
+                context.WriteScript("silent.js", "function process(req) { return req; }");
+                context.WriteScript("prints.js", "function process(req) { console.log('a\\n\\nb'); console.error('c'); return req; }");
+                JavaScriptRunner runner = context.BuildRunner(context.BuildEnvironment());
+
+                JavaScriptResult silent = runner.RunScript("silent.js", "{}");
+                AssertEqual("", silent.ConsoleOutput, "console output of a script that prints nothing");
+                AssertEqual("", silent.ErrorOutput, "error output of a script that prints nothing");
+
+                JavaScriptResult prints = runner.RunScript("prints.js", "{}");
+                AssertEqual("a\n\nb\n", prints.ConsoleOutput.Replace("\r\n", "\n"), "console output");
+                AssertEqual("c\n", prints.ErrorOutput.Replace("\r\n", "\n"), "error output");
+                return Task.CompletedTask;
+            });
         }
 
         private static Task TestEchoRoundTrip(CancellationToken ct)
@@ -429,7 +449,7 @@ namespace Test.Shared
                         if (name == "helper.js") continue;
                         JavaScriptResult result = await runner.RunScriptAsync(name, "{\"value\": 1}").ConfigureAwait(false);
                         AssertEqual(2, ReadInt(result, "value"), name);
-                        AssertEqual("", (result.ErrorOutput ?? "").Trim(), name + " error output");
+                        AssertEqual("", result.ErrorOutput, name + " error output");
                     }
                 }
             });

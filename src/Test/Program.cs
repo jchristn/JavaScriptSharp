@@ -135,14 +135,23 @@ namespace Test
                 Console.WriteLine("| GUID            : " + result.GUID.ToString());
                 Console.WriteLine("| Success         : " + result.Success);
                 Console.WriteLine("| Command result  : " + result.Result);
-                Console.WriteLine("| Console output  : " + result.ConsoleOutput);
-                Console.WriteLine("| Error output    : " + result.ErrorOutput);
+                Console.WriteLine("| Console output  : " + Describe(result.ConsoleOutput));
+                Console.WriteLine("| Error output    : " + Describe(result.ErrorOutput));
                 Console.WriteLine("| Data            : " + result.Data);
                 Console.WriteLine("| Exception       : " + (result.Exception != null ? Environment.NewLine + result.Exception.ToString() : "(null)"));
             }
 
             Console.WriteLine("");
             return;
+        }
+
+        private static string Describe(string output)
+        {
+            output = output?.Trim() ?? "";
+            if (output.Length < 1) return "(none)";
+
+            // Further lines are indented, so they cannot be mistaken for the next field.
+            return output.Replace("\n", "\n|                   ");
         }
 
         private static void Log(Severity sev, string msg)

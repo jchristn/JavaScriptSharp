@@ -311,8 +311,8 @@
 
             StringBuilder output = new StringBuilder();
             Shelli shelli = BuildShell();
-            shelli.OutputDataReceived += (string msg) => { lock (output) output.Append(msg + Environment.NewLine); };
-            shelli.ErrorDataReceived += (string msg) => { lock (output) output.Append(msg + Environment.NewLine); };
+            shelli.OutputDataReceived += (string msg) => { if (msg != null) lock (output) output.Append(msg + Environment.NewLine); };
+            shelli.ErrorDataReceived += (string msg) => { if (msg != null) lock (output) output.Append(msg + Environment.NewLine); };
 
             int result = shelli.Go(cmd);
             _Logging.LogShellCommand(cmd, result);
@@ -395,8 +395,9 @@
             StringBuilder sbOutput = new StringBuilder();
             StringBuilder sbError = new StringBuilder();
 
-            shelli.OutputDataReceived += (string msg) => sbOutput.Append(msg + Environment.NewLine);
-            shelli.ErrorDataReceived += (string msg) => sbError.Append(msg + Environment.NewLine);
+            // A null message marks the end of the output, and is not a line of it.
+            shelli.OutputDataReceived += (string msg) => { if (msg != null) sbOutput.Append(msg + Environment.NewLine); };
+            shelli.ErrorDataReceived += (string msg) => { if (msg != null) sbError.Append(msg + Environment.NewLine); };
 
             #endregion
 

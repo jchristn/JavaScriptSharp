@@ -5,6 +5,7 @@
 v1.0.1
 
 - The package has builds for .NET Standard 2.0, .NET Standard 2.1, and .NET 10, next to .NET 8, so it also works on .NET Framework 4.8
+- `ConsoleOutput` and `ErrorOutput` no longer end with an extra blank line in `Filesystem` mode.  `ErrorOutput` is empty when nothing was written to it
 - The `Test` console finds its samples from any directory, and can run your own script, switch execution modes, and time calls
 
 ## Previous Versions
