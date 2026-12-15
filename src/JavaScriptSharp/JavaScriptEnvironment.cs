@@ -263,7 +263,7 @@
 
             string name = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "node.exe" : "node";
 
-            foreach (string directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+            foreach (string directory in path.Split(new char[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string candidate = Path.Combine(directory.Trim().Trim('"'), name);
                 if (File.Exists(candidate)) return Path.GetFullPath(candidate);

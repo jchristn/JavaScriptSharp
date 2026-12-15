@@ -1,7 +1,11 @@
 namespace Test.Automated
 {
     using System;
+    using System.Linq;
+    using System.Reflection;
+    using System.Runtime.Versioning;
     using System.Threading.Tasks;
+    using JavaScriptSharp;
     using Test.Shared;
     using Touchstone.Cli;
 
@@ -41,10 +45,28 @@ namespace Test.Automated
 
             PrintConfiguration(settings, resultsPath);
 
+            if (!IsRequestedLibrary())
+            {
+                Console.WriteLine("This is not the build of the library that LibraryFramework asked for.");
+                return 1;
+            }
+
             ConsoleRunnerOptions options = new ConsoleRunnerOptions();
             options.JsonResultsPath = resultsPath;
 
             return await ConsoleRunner.RunAsync(JavaScriptSharpTestSuites.All, options).ConfigureAwait(false);
+        }
+
+        private static string LibraryFramework()
+        {
+            return typeof(JavaScriptRunner).Assembly.GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName ?? "(unknown)";
+        }
+
+        private static bool IsRequestedLibrary()
+        {
+            string? requested = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "LibraryFramework")?.Value;
+            if (requested == null) return true;
+            return LibraryFramework() == ".NETStandard,Version=v" + requested.Replace("netstandard", "");
         }
 
         private static bool ParseArguments(string[] args, JavaScriptSharpTestSettings settings, out string? resultsPath)
@@ -121,7 +143,7 @@ namespace Test.Automated
 
         private static void PrintUsage()
         {
-            Console.WriteLine("Usage: dotnet run --project src/Test.Automated -- [options]");
+            Console.WriteLine("Usage: dotnet run --project src/Test.Automated -f net10.0 -- [options]");
             Console.WriteLine("");
             Console.WriteLine("Options:");
             Console.WriteLine("  --node <path>            Full path to the Node.js executable (auto-detected by default)");
@@ -136,8 +158,8 @@ namespace Test.Automated
             Console.WriteLine("  JAVASCRIPTSHARP_TEST_SKIP_NODE, JAVASCRIPTSHARP_TEST_VERBOSE");
             Console.WriteLine("");
             Console.WriteLine("Examples:");
-            Console.WriteLine("  dotnet run --project src/Test.Automated");
-            Console.WriteLine("  dotnet run --project src/Test.Automated -- --node /usr/bin/node --results results.json");
+            Console.WriteLine("  dotnet run --project src/Test.Automated -f net10.0");
+            Console.WriteLine("  dotnet run --project src/Test.Automated -f net10.0 -- --node /usr/bin/node --results results.json");
         }
 
         private static void PrintConfiguration(JavaScriptSharpTestSettings settings, string? resultsPath)
@@ -145,6 +167,7 @@ namespace Test.Automated
             if (settings == null) throw new ArgumentNullException(nameof(settings));
 
             Console.WriteLine("Configuration:");
+            Console.WriteLine("  Library:           " + LibraryFramework());
             Console.WriteLine("  Node.js:           " + (String.IsNullOrWhiteSpace(settings.JavaScriptExecutable) ? "(not found)" : settings.JavaScriptExecutable));
             Console.WriteLine("  npm:               " + (String.IsNullOrWhiteSpace(settings.NpmCommand) ? "(not found)" : settings.NpmCommand));
             Console.WriteLine("  Has Node.js:       " + settings.HasNode.ToString());

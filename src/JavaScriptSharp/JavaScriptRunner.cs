@@ -299,7 +299,7 @@
 
             string executable = _JavaScriptEnvironment.ResolveExecutable();
             string npm = _JavaScriptEnvironment.ResolveNpmCommand(executable);
-            if (npm.Contains('/') || npm.Contains('\\')) npm = ShellQuote(npm);
+            if (npm.Contains("/") || npm.Contains("\\")) npm = ShellQuote(npm);
 
             // With a lock file, npm ci installs exactly the versions it lists.
             string install = File.Exists(Path.Combine(directory, "package-lock.json")) ? "ci" : "install";
@@ -351,7 +351,7 @@
                 shelli.LinuxShell = _JavaScriptEnvironment.ShellCommandLinux;
             }
             else if (
-                RuntimeInformation.IsOSPlatform(OSPlatform.FreeBSD)
+                RuntimeInformation.IsOSPlatform(OSPlatform.Create("FREEBSD"))
                 || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
             {
                 shelli.LinuxShell = _JavaScriptEnvironment.ShellCommandMac;

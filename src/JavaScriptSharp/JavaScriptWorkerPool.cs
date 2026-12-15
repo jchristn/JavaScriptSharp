@@ -60,7 +60,7 @@
 
         internal async Task<JavaScriptResult> ExecuteAsync(string script, string inputData, bool execute, CancellationToken token)
         {
-            ObjectDisposedException.ThrowIf(_Disposed, typeof(JavaScriptRunner));
+            if (_Disposed) throw new ObjectDisposedException(typeof(JavaScriptRunner).FullName);
 
             Stopwatch stopwatch = Stopwatch.StartNew();
 
@@ -147,7 +147,7 @@
             try
             {
                 InterpreterVersion = await worker.StartAsync(timeoutMs).ConfigureAwait(false);
-                ObjectDisposedException.ThrowIf(_Disposed, typeof(JavaScriptRunner));
+                if (_Disposed) throw new ObjectDisposedException(typeof(JavaScriptRunner).FullName);
                 return worker;
             }
             catch

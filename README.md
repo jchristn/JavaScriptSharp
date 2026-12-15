@@ -16,7 +16,7 @@ If you have any issues or feedback, please file an issue here in Github. We'd lo
 
 ## Requirements
 
-- .NET 8 or later
+- .NET 8 or later, .NET Framework 4.8, or another platform that supports .NET Standard 2.0 or 2.1
 - Node.js 20 or later
 - npm, only if JavaScriptSharp should install packages for your scripts
 
@@ -155,12 +155,18 @@ JavaScriptSharp uses [Touchstone](https://www.nuget.org/packages/Touchstone.Core
 - **Test.Automated**: a console host that executes the shared suites through the Touchstone CLI runner
 - **Test.Aot**: the same console host, published as a native AOT binary
 - **Test.Xunit** and **Test.Nunit**: execute the shared suites via `dotnet test`
-
-The `Test` project is an interactive console for manually exercising the library.
+- **Test.NetFramework**: a short list of checks on .NET Framework 4.8, for Windows
 
 ```
-dotnet run --project src/Test.Automated
-dotnet run --project src/Test.Automated -- --help
+dotnet run --project src/Test.Automated -f net10.0
+dotnet run --project src/Test.Automated -f net10.0 -- --help
+dotnet run --project src/Test.Automated -f net10.0 -p:LibraryFramework=netstandard2.0     # test the .NET Standard 2.0 build
+```
+
+To try the library by hand, start the `Test` project, an interactive console.  It runs the samples, runs a script of your own in either execution mode, and measures the time of a call:
+
+```
+dotnet run --project src/Test -f net10.0
 ```
 
 Node.js and npm are found in PATH, or set with `--node` and `--npm` (`JAVASCRIPTSHARP_TEST_NODE` and `JAVASCRIPTSHARP_TEST_NPM`).  Tests that need a tool that is missing are skipped.  No test needs network access.
