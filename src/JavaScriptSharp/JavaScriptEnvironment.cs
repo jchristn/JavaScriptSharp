@@ -175,7 +175,7 @@
         }
 
         /// <summary>
-        /// Boolean indicating whether or not a script is loaded again when its file changes.  Modules imported by the script are not checked.
+        /// Boolean indicating whether or not a script is loaded again when its file changes.  Modules used by the script are not checked.
         /// Applies to the Worker execution mode.  Default is true.
         /// </summary>
         public bool ReloadOnChange { get; set; } = true;

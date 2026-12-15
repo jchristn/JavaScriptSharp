@@ -72,7 +72,7 @@ namespace Test.Shared
                 JavaScriptEnvironment env = WritePackageProject(context);
                 context.BuildRunner(env).InitializePackages();
                 AssertTrue(File.Exists(context.PathIn("package-lock.json")), "npm should write a lock file");
-                Directory.Delete(context.PathIn("node_modules"), true);
+                Directory.Move(context.PathIn("node_modules"), context.PathIn("previous_modules"));
 
                 env.ExecutionMode = ExecutionModeEnum.Worker;
                 using (JavaScriptRunner runner = context.BuildRunner(env))
