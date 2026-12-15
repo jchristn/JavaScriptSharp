@@ -69,6 +69,7 @@
         private static readonly object _PackagesLock = new object();
         private readonly object _PoolLock = new object();
         private JavaScriptWorkerPool _Pool = null;
+        private string _VerifiedExecutable = null;
         private bool _Disposed = false;
 
         #endregion
@@ -115,7 +116,7 @@
         /// <returns>JavaScriptResult.</returns>
         /// <exception cref="ArgumentNullException">The script file or content type is null or empty.</exception>
         /// <exception cref="FileNotFoundException">The script file does not exist.</exception>
-        /// <exception cref="InvalidOperationException">The script file is empty, or no Node.js executable was found.</exception>
+        /// <exception cref="InvalidOperationException">The script file is empty, no Node.js executable was found, it could not be started, or the packages could not be installed.</exception>
         public JavaScriptResult RunScript(string scriptFile, string inputData, string contentType = "application/json")
         {
             if (String.IsNullOrEmpty(scriptFile)) throw new ArgumentNullException(nameof(scriptFile));
@@ -127,7 +128,7 @@
             if (_JavaScriptEnvironment.ExecutionMode == ExecutionModeEnum.Worker)
                 return RunScriptAsync(scriptFile, inputData, contentType).GetAwaiter().GetResult();
 
-            InitializePackages();
+            if (_Disposed) throw new ObjectDisposedException(nameof(JavaScriptRunner));
 
             #region Process
 
@@ -153,7 +154,7 @@
         /// <returns>JavaScriptResult.  A script that fails or exceeds the time limit gives a result with Success set to false.</returns>
         /// <exception cref="ArgumentNullException">The script file or content type is null or empty.</exception>
         /// <exception cref="FileNotFoundException">The script file does not exist.</exception>
-        /// <exception cref="InvalidOperationException">The script file is empty, or no Node.js executable was found.</exception>
+        /// <exception cref="InvalidOperationException">The script file is empty, no Node.js executable was found, it could not be started, or the packages could not be installed.</exception>
         /// <exception cref="OperationCanceledException">The operation was canceled.</exception>
         public async Task<JavaScriptResult> RunScriptAsync(string scriptFile, string inputData, string contentType = "application/json", CancellationToken token = default)
         {
@@ -194,7 +195,7 @@
         /// <returns>JavaScriptResult.  Success is true if the script loaded and defines a process function, and ErrorOutput has the reason if not.</returns>
         /// <exception cref="ArgumentNullException">The script file is null or empty.</exception>
         /// <exception cref="FileNotFoundException">The script file does not exist.</exception>
-        /// <exception cref="InvalidOperationException">The execution mode is not Worker, the script file is empty, or no Node.js executable was found.</exception>
+        /// <exception cref="InvalidOperationException">The execution mode is not Worker, the script file is empty, no Node.js executable was found, it could not be started, or the packages could not be installed.</exception>
         /// <exception cref="OperationCanceledException">The operation was canceled.</exception>
         public async Task<JavaScriptResult> LoadScriptAsync(string scriptFile, CancellationToken token = default)
         {
@@ -257,6 +258,13 @@
             return filename;
         }
 
+        private void VerifyExecutable(string executable)
+        {
+            if (_VerifiedExecutable == executable) return;
+            Compatibility.VerifyExecutable(executable);
+            _VerifiedExecutable = executable;
+        }
+
         private async Task<JavaScriptWorkerPool> GetPoolAsync(CancellationToken token)
         {
             JavaScriptWorkerPool pool = _Pool;
@@ -274,6 +282,7 @@
                 if (_Pool != null) return _Pool;
 
                 string executable = _JavaScriptEnvironment.ResolveExecutable();
+                VerifyExecutable(executable);
                 InitializePackages();
 
                 _Pool = new JavaScriptWorkerPool(_JavaScriptEnvironment, executable, _Logging);
@@ -307,7 +316,7 @@
                 BuildPathCommand(Path.GetDirectoryName(executable))
                 + " && " + BuildChangeDirectoryCommand(directory)
                 + " && " + npm + " " + install + " --omit=dev --no-audit --no-fund"
-                + (_JavaScriptEnvironment.QuietPackageInstallation ? " --silent" : "");
+                + (_JavaScriptEnvironment.QuietPackageInstallation ? " --loglevel=error" : "");
 
             StringBuilder output = new StringBuilder();
             Shelli shelli = BuildShell();
@@ -406,12 +415,7 @@
             string guid = Guid.NewGuid().ToString();
             _Logging.Log(Severity.Debug, "executing script using GUID " + guid);
 
-            string userScriptFilename = Path.GetFullPath(Path.Combine(_JavaScriptEnvironment.ScriptPath ?? "", scriptFile));
-            if (new FileInfo(userScriptFilename).Length < 1)
-            {
-                _Logging.Log(Severity.Warn, "no contents found in script file " + userScriptFilename);
-                throw new InvalidOperationException("No contents found in script file '" + userScriptFilename + "'.");
-            }
+            string userScriptFilename = ResolveScript(scriptFile);
 
             string workingDirectory = Path.GetFullPath(String.IsNullOrEmpty(_JavaScriptEnvironment.ScriptPath) ? "." : _JavaScriptEnvironment.ScriptPath);
             string masterScriptFilename = Path.Combine(workingDirectory, guid + ".cjs");
@@ -419,6 +423,8 @@
             string masterScriptResultFilename = Path.Combine(workingDirectory, guid + ".resp");
 
             string executable = _JavaScriptEnvironment.ResolveExecutable();
+            VerifyExecutable(executable);
+            InitializePackages();
 
             #endregion
 
@@ -452,6 +458,18 @@
 
                 result.ConsoleOutput = sbOutput.ToString();
                 result.ErrorOutput = sbError.ToString();
+
+                if (result.Success && !File.Exists(masterScriptResultFilename))
+                {
+                    result.Success = false;
+                    result.Result = -1;
+                    result.Exception = new InvalidOperationException("The process ended before the script returned a value.");
+                    if (String.IsNullOrEmpty(result.ErrorOutput)) result.ErrorOutput = result.Exception.Message;
+                }
+                else if (!result.Success && String.IsNullOrEmpty(result.ErrorOutput))
+                {
+                    result.ErrorOutput = "The process ended with exit code " + result.Result + ".";
+                }
 
                 if (File.Exists(masterScriptResultFilename))
                 {

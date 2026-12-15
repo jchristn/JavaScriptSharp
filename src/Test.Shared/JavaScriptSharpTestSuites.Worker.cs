@@ -76,7 +76,7 @@ namespace Test.Shared
                     NodeCase(settings, suiteId, "HelperModules", "A script can import modules next to it", TestWorkerHelper),
                     NodeCase(settings, suiteId, "EnvironmentVariables", "EnvironmentVariables sets and removes variables", TestWorkerVariables),
                     NodeCase(settings, suiteId, "StartReportsVersion", "StartAsync starts Node.js and reports its version", TestWorkerStart),
-                    NodeCase(settings, suiteId, "StartFailureReported", "StartAsync throws when the executable cannot be started, and calls fail", TestWorkerStartFailure),
+                    NodeCase(settings, suiteId, "StartFailureReported", "StartAsync and calls throw when the executable cannot be started", TestWorkerStartFailure),
                     NodeCase(settings, suiteId, "MissingScriptThrows", "A missing or empty script throws in the worker execution mode", TestWorkerMissing),
                     NodeCase(settings, suiteId, "DisposeStopsProcesses", "Dispose stops running scripts, and later calls throw", TestWorkerDispose),
                     NodeCase(settings, suiteId, "HungPromise", "A promise that never settles is stopped at the time limit", TestWorkerHang),
@@ -343,9 +343,7 @@ namespace Test.Shared
                 context.WriteScript("not-node.txt", "not a program");
                 env.JavaScriptExecutable = context.PathIn("not-node.txt");
                 await AssertThrowsAsync<InvalidOperationException>(() => runner.StartAsync()).ConfigureAwait(false);
-                JavaScriptResult result = await RunAsync(runner, context, EchoScript, "{}");
-                AssertFalse(result.Success, "a call without an interpreter should fail");
-                AssertNotNull(result.Exception, "exception");
+                await AssertThrowsAsync<InvalidOperationException>(() => RunAsync(runner, context, EchoScript, "{}")).ConfigureAwait(false);
             });
         }
 

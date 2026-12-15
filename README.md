@@ -192,11 +192,11 @@ These give a result with `Success` `false`, `Data` `null` or empty, and `Excepti
 
 | What happens | `Filesystem` mode | `Worker` mode |
 |---|---|---|
-| The script ends the process, for example with `process.exit()`, or it crashes | `Success` is `false`, and `Result` is the exit code.  **With exit code 0, `Success` is `true` and `Data` is `null`** | `Success` is `false`, `Result` is -1, and `Exception` is an `InvalidOperationException` with the exit code |
+| The script ends the process, for example with `process.exit()`, or it crashes | `Success` is `false`, and `Result` is the exit code.  With exit code 0, `Result` is -1 and `Exception` is an `InvalidOperationException`, because the script returned no value | `Success` is `false`, `Result` is -1, and `Exception` is an `InvalidOperationException` with the exit code |
 | The script runs longer than `TimeoutMs`, 30 seconds by default | No limit: `TimeoutMs` has no effect | The process is stopped.  `Success` is `false`, `Result` is -1, and `Exception` is a `TimeoutException` |
 | No worker is free within `TimeoutMs` | Does not apply | The same, with the message `No worker became available within ...` |
 
-In `Worker` mode, a process that ended or was stopped is replaced, and later calls work again.  Nothing is retried: call again if it is safe to run the script twice.
+In `Worker` mode, a process that ended or was stopped is replaced, and later calls work again.  A call that finishes just as its time limit is reached keeps its result.  Nothing is retried: call again if it is safe to run the script twice.
 
 ### Errors in the setup
 
@@ -206,14 +206,14 @@ These throw from the call, or from the property you set.
 |---|---|
 | No `node` in PATH, and `JavaScriptExecutable` not set | `InvalidOperationException` |
 | `JavaScriptExecutable` is set to a file that does not exist | `FileNotFoundException`, when you set it |
-| `JavaScriptExecutable` exists but cannot be started | `InvalidOperationException` from `StartAsync`.  From a call, a result with `Success` `false` |
+| `JavaScriptExecutable` exists but cannot be started | `InvalidOperationException` |
 | `PackageFile` does not exist | `FileNotFoundException` |
-| npm cannot install the packages | `InvalidOperationException`, with npm's exit code |
+| npm cannot install the packages | `InvalidOperationException`, with npm's exit code and output |
 | The script file does not exist | `FileNotFoundException` |
 | The script file is empty | `InvalidOperationException` |
 | The name of the script is null or empty | `ArgumentNullException` |
 | The `CancellationToken` is canceled | `OperationCanceledException`.  The script is not stopped |
-| The runner was disposed (`Worker` mode) | `ObjectDisposedException` |
+| The runner was disposed | `ObjectDisposedException` |
 
 Each call tries the installation again until it succeeds.  Call `InitializePackages()` at startup to find out before the first call.
 

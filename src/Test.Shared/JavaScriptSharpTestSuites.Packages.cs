@@ -110,8 +110,13 @@ namespace Test.Shared
                 context.WriteScript("package.json", "{ this is not JSON");
                 context.WriteScript("script.js", EchoScript);
                 JavaScriptEnvironment env = context.BuildEnvironment(packageFile: context.PathIn("package.json"));
-                env.QuietPackageInstallation = false;
-                AssertThrows<InvalidOperationException>(() => context.BuildRunner(env).RunScript("script.js", "{}"));
+                foreach (bool quiet in new bool[] { true, false })
+                {
+                    env.QuietPackageInstallation = quiet;
+                    AssertThrows<InvalidOperationException>(
+                        () => context.BuildRunner(env).RunScript("script.js", "{}"),
+                        e => AssertContains(e.Message, "EJSONPARSE", "message"));
+                }
 
                 env.ExecutionMode = ExecutionModeEnum.Worker;
                 using (JavaScriptRunner runner = context.BuildRunner(env))

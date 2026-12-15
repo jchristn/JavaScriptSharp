@@ -9,6 +9,12 @@
             What the library needs of newer versions of .NET that .NET Standard does not have.
             </summary>
         </member>
+        <member name="M:JavaScriptSharp.Compatibility.VerifyExecutable(System.String)">
+            <summary>
+            Check that an executable starts, so that a wrong one is reported as that and not as an error in a script.
+            </summary>
+            <param name="executable">Path to the executable.</param>
+        </member>
         <member name="T:JavaScriptSharp.ExecutionModeEnum">
             <summary>
             Execution mode.
@@ -212,7 +218,7 @@
             <returns>JavaScriptResult.</returns>
             <exception cref="T:System.ArgumentNullException">The script file or content type is null or empty.</exception>
             <exception cref="T:System.IO.FileNotFoundException">The script file does not exist.</exception>
-            <exception cref="T:System.InvalidOperationException">The script file is empty, or no Node.js executable was found.</exception>
+            <exception cref="T:System.InvalidOperationException">The script file is empty, no Node.js executable was found, it could not be started, or the packages could not be installed.</exception>
         </member>
         <member name="M:JavaScriptSharp.JavaScriptRunner.RunScriptAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
@@ -226,7 +232,7 @@
             <returns>JavaScriptResult.  A script that fails or exceeds the time limit gives a result with Success set to false.</returns>
             <exception cref="T:System.ArgumentNullException">The script file or content type is null or empty.</exception>
             <exception cref="T:System.IO.FileNotFoundException">The script file does not exist.</exception>
-            <exception cref="T:System.InvalidOperationException">The script file is empty, or no Node.js executable was found.</exception>
+            <exception cref="T:System.InvalidOperationException">The script file is empty, no Node.js executable was found, it could not be started, or the packages could not be installed.</exception>
             <exception cref="T:System.OperationCanceledException">The operation was canceled.</exception>
         </member>
         <member name="M:JavaScriptSharp.JavaScriptRunner.StartAsync(System.Threading.CancellationToken)">
@@ -249,7 +255,7 @@
             <returns>JavaScriptResult.  Success is true if the script loaded and defines a process function, and ErrorOutput has the reason if not.</returns>
             <exception cref="T:System.ArgumentNullException">The script file is null or empty.</exception>
             <exception cref="T:System.IO.FileNotFoundException">The script file does not exist.</exception>
-            <exception cref="T:System.InvalidOperationException">The execution mode is not Worker, the script file is empty, or no Node.js executable was found.</exception>
+            <exception cref="T:System.InvalidOperationException">The execution mode is not Worker, the script file is empty, no Node.js executable was found, it could not be started, or the packages could not be installed.</exception>
             <exception cref="T:System.OperationCanceledException">The operation was canceled.</exception>
         </member>
         <member name="M:JavaScriptSharp.JavaScriptRunner.Dispose">
