@@ -147,6 +147,78 @@ In `Worker` mode there is no shell and there are no temporary files: input and o
 
 In both modes input is data and never becomes part of a script or a command, so it is safe to pass values you do not control.
 
+## Error Handling
+
+An error in a script never throws in your application.  It is reported in the `JavaScriptResult`, so check `Success` after each call.  A problem with the setup, such as a missing interpreter or script file, throws.
+
+```csharp
+try
+{
+    JavaScriptResult result = await runner.RunScriptAsync("script.js", json, token: token);
+
+    if (result.Success) Console.WriteLine(result.Data);
+    else if (result.Exception is TimeoutException) Console.WriteLine("Too slow: " + result.Exception.Message);
+    else Console.WriteLine("Failed: " + result.ErrorOutput);
+}
+catch (OperationCanceledException)
+{
+    // The token was canceled.
+}
+catch (Exception e) when (e is FileNotFoundException || e is InvalidOperationException)
+{
+    // The setup is wrong: the script file, Node.js, or the packages.
+    Console.WriteLine("Setup: " + e.Message);
+}
+```
+
+### Errors in a script
+
+These give a result with `Success` `false`, `Data` `null` or empty, and `Exception` `null`, in both execution modes.
+
+| The script | `Result` | `ErrorOutput` |
+|---|---|---|
+| Throws an error, also while it is loaded, or returns a promise that is rejected | 1 | Error and stack trace |
+| Has a syntax error | 1 | `SyntaxError`, with file and line |
+| Has no function named `process` | 1 | `Error: the script does not define a function named 'process'` |
+| Requires or imports a module that cannot be found | 1 | `Error: Cannot find module 'x'`, or `Cannot find package 'x'` for an `import` |
+| Returns a value that cannot be converted to JSON | 1 | `TypeError`, for example for a circular structure |
+| Gets input that is not valid JSON, or no input | 1 | `SyntaxError`.  Your script does not run |
+
+- An error that nothing catches, such as one thrown in a timer, ends the process and fails the call
+- Text in `ErrorOutput` alone is not a failure: what a successful script writes to standard error is there, too
+- A script that returns nothing succeeds, with `null` as text in `Data`
+
+### A process that ends, and time limits
+
+| What happens | `Filesystem` mode | `Worker` mode |
+|---|---|---|
+| The script ends the process, for example with `process.exit()`, or it crashes | `Success` is `false`, and `Result` is the exit code.  **With exit code 0, `Success` is `true` and `Data` is `null`** | `Success` is `false`, `Result` is -1, and `Exception` is an `InvalidOperationException` with the exit code |
+| The script runs longer than `TimeoutMs`, 30 seconds by default | No limit: `TimeoutMs` has no effect | The process is stopped.  `Success` is `false`, `Result` is -1, and `Exception` is a `TimeoutException` |
+| No worker is free within `TimeoutMs` | Does not apply | The same, with the message `No worker became available within ...` |
+
+In `Worker` mode, a process that ended or was stopped is replaced, and later calls work again.  Nothing is retried: call again if it is safe to run the script twice.
+
+### Errors in the setup
+
+These throw from the call, or from the property you set.
+
+| Problem | What happens |
+|---|---|
+| No `node` in PATH, and `JavaScriptExecutable` not set | `InvalidOperationException` |
+| `JavaScriptExecutable` is set to a file that does not exist | `FileNotFoundException`, when you set it |
+| `JavaScriptExecutable` exists but cannot be started | `InvalidOperationException` from `StartAsync`.  From a call, a result with `Success` `false` |
+| `PackageFile` does not exist | `FileNotFoundException` |
+| npm cannot install the packages | `InvalidOperationException`, with npm's exit code |
+| The script file does not exist | `FileNotFoundException` |
+| The script file is empty | `InvalidOperationException` |
+| The name of the script is null or empty | `ArgumentNullException` |
+| The `CancellationToken` is canceled | `OperationCanceledException`.  The script is not stopped |
+| The runner was disposed (`Worker` mode) | `ObjectDisposedException` |
+
+Each call tries the installation again until it succeeds.  Call `InitializePackages()` at startup to find out before the first call.
+
+In `Worker` mode, call `StartAsync` and then `LoadScriptAsync` for each script when your application starts, to find most of these problems before the first real call.  `LoadScriptAsync` reports errors in a script the same way as a call, without running `process`.
+
 ## Testing
 
 JavaScriptSharp uses [Touchstone](https://www.nuget.org/packages/Touchstone.Core) to define its test cases once and execute them through multiple runners.  The test projects live under `src`:
