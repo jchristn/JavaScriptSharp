@@ -1,0 +1,376 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>JavaScriptSharp</name>
+    </assembly>
+    <members>
+        <member name="T:JavaScriptSharp.ExecutionModeEnum">
+            <summary>
+            Execution mode.
+            </summary>
+        </member>
+        <member name="F:JavaScriptSharp.ExecutionModeEnum.Filesystem">
+            <summary>
+            Execute using the filesystem.  Every call starts a shell and a Node.js process.
+            </summary>
+        </member>
+        <member name="F:JavaScriptSharp.ExecutionModeEnum.Worker">
+            <summary>
+            Execute in Node.js processes that stay running and serve many calls.
+            </summary>
+        </member>
+        <member name="T:JavaScriptSharp.JavaScriptEnvironment">
+            <summary>
+            JavaScript environment.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.JavaScriptExecutable">
+            <summary>
+            Node.js executable.  Provide a full path and filename.
+            When null (the default), the first node found in the PATH environment variable is used.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.NpmCommand">
+            <summary>
+            Command that installs packages.  Provide a full path and filename, or a name to find in the PATH environment variable.
+            When null (the default), the npm next to the Node.js executable is used if there is one, and npm from the PATH environment variable otherwise.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.ScriptPath">
+            <summary>
+            Script path.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.PackageFile">
+            <summary>
+            The package.json that lists the packages your scripts need, or null for none.
+            When it is set and there is no node_modules directory next to it, the first call installs the packages.
+            Node.js looks for packages in the directory of the script and the directories above it, so use a package.json in one of them.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.QuietPackageInstallation">
+            <summary>
+            Boolean indicating whether or not package installation should be quiet.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.ShellCommandWindows">
+            <summary>
+            Shell command for Windows environments.  Default is cmd.exe.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.ShellCommandLinux">
+            <summary>
+            Shell command for Linux environments.  Default is bash.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.ShellCommandMac">
+            <summary>
+            Shell command for Mac environments.  Default is bash.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.ExecutionMode">
+            <summary>
+            Execution mode.  Default is Filesystem.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.WorkerCount">
+            <summary>
+            Number of Node.js processes to keep running, which is also the number of scripts that can run at the same time.  Further calls wait.
+            Applies to the Worker execution mode.  Default is 4, minimum is 1, maximum is 256.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.TimeoutMs">
+            <summary>
+            Maximum time in milliseconds for a call, including the time spent waiting for a free worker.  A script that is still running is stopped, along with its worker.
+            Applies to the Worker execution mode.  Default is 30000.  Use 0 for no limit.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.ReloadOnChange">
+            <summary>
+            Boolean indicating whether or not a script is loaded again when its file changes.  Modules imported by the script are not checked.
+            Applies to the Worker execution mode.  Default is true.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.EnvironmentVariables">
+            <summary>
+            Environment variables to set for Node.js, in addition to those of the current process.  A null value removes a variable.
+            Applies to the Worker execution mode.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.PathSeparator">
+            <summary>
+            Separator character for path environment variables.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptEnvironment.DirectorySeparator">
+            <summary>
+            Separator character for directory paths. 
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptEnvironment.#ctor">
+            <summary>
+            Instantiate.
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptEnvironment.FindJavaScriptExecutable">
+            <summary>
+            Find the Node.js executable in the PATH environment variable.
+            </summary>
+            <returns>Full path and filename of the first node found, or null if there is none.</returns>
+        </member>
+        <member name="T:JavaScriptSharp.JavaScriptResult">
+            <summary>
+            JavaScript result.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptResult.GUID">
+            <summary>
+            GUID.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptResult.Success">
+            <summary>
+            Success or failure result.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptResult.Data">
+            <summary>
+            Data.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptResult.ConsoleOutput">
+            <summary>
+            Console output.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptResult.ErrorOutput">
+            <summary>
+            Error output.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptResult.Result">
+            <summary>
+            Result from executing shell commands.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptResult.Exception">
+            <summary>
+            Exception, if any.
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptResult.#ctor">
+            <summary>
+            Instantiate.
+            </summary>
+        </member>
+        <member name="T:JavaScriptSharp.JavaScriptRunner">
+            <summary>
+            JavaScript runner.
+            In the Filesystem execution mode, use one instance per call.  In the Worker execution mode, keep one instance, share it between threads, and dispose it to stop its Node.js processes.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptRunner.Logging">
+            <summary>
+            Logging settings.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptRunner.JavaScriptEnvironment">
+            <summary>
+            JavaScript environment.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.JavaScriptRunner.InterpreterVersion">
+            <summary>
+            Version of Node.js, for example 24.21.0.  Null until a worker has started.
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptRunner.#ctor(JavaScriptSharp.JavaScriptEnvironment)">
+            <summary>
+            Instantiate.
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptRunner.InitializePackages">
+            <summary>
+            Install the packages listed in the package file, unless the node_modules directory next to it exists.
+            Calling this method is optional: running a script does the same.
+            </summary>
+            <exception cref="T:System.IO.FileNotFoundException">The package file does not exist.</exception>
+            <exception cref="T:System.InvalidOperationException">The packages could not be installed, or no Node.js executable was found.</exception>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptRunner.RunScript(System.String,System.String,System.String)">
+            <summary>
+            Run a JavaScript script.
+            </summary>
+            <param name="scriptFile">Script file.</param>
+            <param name="inputData">Input data.</param>
+            <param name="contentType">Content type.</param>
+            <returns>JavaScriptResult.</returns>
+            <exception cref="T:System.ArgumentNullException">The script file or content type is null or empty.</exception>
+            <exception cref="T:System.IO.FileNotFoundException">The script file does not exist.</exception>
+            <exception cref="T:System.InvalidOperationException">The script file is empty, or no Node.js executable was found.</exception>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptRunner.RunScriptAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Run a JavaScript script.
+            Canceling stops waiting for the result.  A script that has already started runs to its end, or until the time limit in the Worker execution mode.
+            </summary>
+            <param name="scriptFile">Script file.</param>
+            <param name="inputData">Input data.</param>
+            <param name="contentType">Content type.</param>
+            <param name="token">Cancellation token.</param>
+            <returns>JavaScriptResult.  A script that fails or exceeds the time limit gives a result with Success set to false.</returns>
+            <exception cref="T:System.ArgumentNullException">The script file or content type is null or empty.</exception>
+            <exception cref="T:System.IO.FileNotFoundException">The script file does not exist.</exception>
+            <exception cref="T:System.InvalidOperationException">The script file is empty, or no Node.js executable was found.</exception>
+            <exception cref="T:System.OperationCanceledException">The operation was canceled.</exception>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptRunner.StartAsync(System.Threading.CancellationToken)">
+            <summary>
+            Start every worker, so that the first calls do not wait for Node.js to start.  Calling this method is optional.
+            Applies to the Worker execution mode, and does nothing in others.
+            </summary>
+            <param name="token">Cancellation token.</param>
+            <returns>Task.</returns>
+            <exception cref="T:System.InvalidOperationException">No Node.js executable was found, or Node.js could not be started.</exception>
+            <exception cref="T:System.OperationCanceledException">The operation was canceled.</exception>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptRunner.LoadScriptAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Load a script without calling its process function, to find out whether it can run.  Statements at the top level of the script are executed.
+            Applies to the Worker execution mode.
+            </summary>
+            <param name="scriptFile">Script file.</param>
+            <param name="token">Cancellation token.</param>
+            <returns>JavaScriptResult.  Success is true if the script loaded and defines a process function, and ErrorOutput has the reason if not.</returns>
+            <exception cref="T:System.ArgumentNullException">The script file is null or empty.</exception>
+            <exception cref="T:System.IO.FileNotFoundException">The script file does not exist.</exception>
+            <exception cref="T:System.InvalidOperationException">The execution mode is not Worker, the script file is empty, or no Node.js executable was found.</exception>
+            <exception cref="T:System.OperationCanceledException">The operation was canceled.</exception>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptRunner.Dispose">
+            <summary>
+            Stop the Node.js processes started in the Worker execution mode.  Scripts that are running are stopped.
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptRunner.Dispose(System.Boolean)">
+            <summary>
+            Dispose.
+            </summary>
+            <param name="disposing">Disposing.</param>
+        </member>
+        <member name="T:JavaScriptSharp.JavaScriptWorker">
+            <summary>
+            One Node.js process that runs one script at a time.  The pool makes sure that calls do not overlap.
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptWorker.Dispose">
+            <summary>
+            Dispose.
+            </summary>
+        </member>
+        <member name="T:JavaScriptSharp.JavaScriptWorkerPool">
+            <summary>
+            Pool of Node.js processes.  Instances are thread safe.
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.JavaScriptWorkerPool.Dispose">
+            <summary>
+            Dispose.
+            </summary>
+        </member>
+        <member name="T:JavaScriptSharp.LoggingSettings">
+            <summary>
+            Logging settings.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.LoggingSettings.Logger">
+            <summary>
+            Method to invoke to emit log messages.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.LoggingSettings.LogHeader">
+            <summary>
+            Header to prepend to log messages.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.LoggingSettings.ConsoleLogging">
+            <summary>
+            Boolean to indicate whether or not log messages should be emitted to the console.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.LoggingSettings.LogShellCommands">
+            <summary>
+            Boolean to indicate whether or not log messages should be emitted containing shell commands.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.LoggingSettings.LogConsoleOutput">
+            <summary>
+            Boolean to indicate whether or not console output should be logged.
+            </summary>
+        </member>
+        <member name="P:JavaScriptSharp.LoggingSettings.LogErrorOutput">
+            <summary>
+            Boolean to indicate whether or not error output should be logged.
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.LoggingSettings.#ctor">
+            <summary>
+            Instantiate.
+            </summary>
+        </member>
+        <member name="M:JavaScriptSharp.LoggingSettings.Log(JavaScriptSharp.Severity,System.String)">
+            <summary>
+            Emit a log message.
+            </summary>
+            <param name="sev">Severity.</param>
+            <param name="msg">Message.</param>
+        </member>
+        <member name="M:JavaScriptSharp.LoggingSettings.LogShellCommand(System.String,System.Nullable{System.Int32})">
+            <summary>
+            Log shell command.
+            </summary>
+            <param name="cmd">Command.</param>
+            <param name="result">Result.</param>
+        </member>
+        <member name="T:JavaScriptSharp.Severity">
+            <summary>
+            Log message severity.
+            </summary>
+        </member>
+        <member name="F:JavaScriptSharp.Severity.Debug">
+            <summary>
+            Debug messages.
+            </summary>
+        </member>
+        <member name="F:JavaScriptSharp.Severity.Info">
+            <summary>
+            Informational messages.
+            </summary>
+        </member>
+        <member name="F:JavaScriptSharp.Severity.Warn">
+            <summary>
+            Warning messages.
+            </summary>
+        </member>
+        <member name="F:JavaScriptSharp.Severity.Error">
+            <summary>
+            Error messages.
+            </summary>
+        </member>
+        <member name="F:JavaScriptSharp.Severity.Alert">
+            <summary>
+            Alert messages.
+            </summary>
+        </member>
+        <member name="F:JavaScriptSharp.Severity.Critical">
+            <summary>
+            Critical messages.
+            </summary>
+        </member>
+        <member name="F:JavaScriptSharp.Severity.Emergency">
+            <summary>
+            Emergency messages.
+            </summary>
+        </member>
+    </members>
+</doc>

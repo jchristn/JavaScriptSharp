@@ -1,0 +1,97 @@
+name: Tests
+
+# Every push to every branch, and every pull request, runs the full suite on Linux, Windows, and macOS, because the
+# library starts shells and processes differently on each. Test.Xunit and Test.Nunit run the same descriptors, so they
+# are built but not run. The first job uses the oldest supported Node.js, and the native AOT job uses the newest.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Full suite (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Restore
+        run: dotnet restore src/JavaScriptSharp.sln
+
+      - name: Build
+        run: dotnet build src/JavaScriptSharp.sln --no-restore
+
+      - name: Run console tests
+        run: dotnet run --project src/Test.Automated --no-build -- --results results.json
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: results.json
+          if-no-files-found: warn
+
+  # The same suites as a native binary, which shows that the library still works after trimming and ahead-of-time
+  # compilation. Native AOT compiles on the OS it targets, so each has its own job.
+  aot:
+    name: AOT suite (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+            exe: Test.Aot
+          - os: windows-latest
+            rid: win-x64
+            exe: Test.Aot.exe
+          - os: macos-latest
+            rid: osx-arm64
+            exe: Test.Aot
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Publish native AOT
+        run: dotnet publish src/Test.Aot -c Release -r ${{ matrix.rid }} -o out/aot
+
+      - name: Run AOT tests
+        run: ./out/aot/${{ matrix.exe }} --results results-aot.json
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-aot-${{ matrix.os }}
+          path: results-aot.json
+          if-no-files-found: warn
